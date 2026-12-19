@@ -36,12 +36,12 @@ public struct FocusDialView: View {
 
         ZStack {
             Circle()
-                .stroke(OrbitoaColor.hex("#262624"), lineWidth: ringWidth)
+                .stroke(OrbitoaColor.oledElevated, lineWidth: ringWidth)
                 .frame(width: trackDiameter, height: trackDiameter)
 
             cardinalLabels(radius: labelRadius)
 
-            warmArc(diameter: trackDiameter, radius: trackRadius)
+            cosmicLatteArc(diameter: trackDiameter, radius: trackRadius)
 
             centerReadout
         }
@@ -53,6 +53,7 @@ public struct FocusDialView: View {
                     updateMinutes(for: value.location)
                 }
         )
+        .sensoryFeedback(.selection, trigger: clampedDialMinutes)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Focus duration dial")
         .accessibilityValue("\(minutes) minutes")
@@ -79,12 +80,12 @@ public struct FocusDialView: View {
             Text("45")
                 .offset(x: -radius)
         }
-        .font(.system(size: 16, weight: .medium).monospacedDigit())
+        .font(.system(size: 14, weight: .semibold).monospacedDigit())
         .foregroundStyle(OrbitoaColor.secondaryInk.opacity(0.85))
         .accessibilityHidden(true)
     }
 
-    private func warmArc(diameter: CGFloat, radius: CGFloat) -> some View {
+    private func cosmicLatteArc(diameter: CGFloat, radius: CGFloat) -> some View {
         let tipAngle = -Double.pi / 2 + dialFraction * 2 * Double.pi
         let tipX = cos(tipAngle) * radius
         let tipY = sin(tipAngle) * radius
@@ -94,18 +95,18 @@ public struct FocusDialView: View {
             Circle()
                 .trim(from: 0, to: dialFraction)
                 .stroke(
-                    OrbitoaColor.warmCream,
+                    OrbitoaColor.cosmicLatte,
                     style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))
                 .frame(width: diameter, height: diameter)
-                .shadow(color: OrbitoaColor.warmCream.opacity(0.28), radius: 10, x: 0, y: 0)
+                .shadow(color: OrbitoaColor.cosmicLatte.opacity(0.22), radius: 10, x: 0, y: 0)
 
             ForEach(1..<tickCount, id: \.self) { index in
                 let fraction = Double(index) / 120.0
                 let degrees = fraction * 360.0
                 Capsule()
-                    .fill(OrbitoaColor.invertedInk.opacity(0.28))
+                    .fill(OrbitoaColor.cosmicLatteInk.opacity(0.26))
                     .frame(width: 1.5, height: ringWidth * 0.44)
                     .offset(y: -radius)
                     .rotationEffect(.degrees(degrees))
@@ -113,24 +114,27 @@ public struct FocusDialView: View {
 
             Image(systemName: "arrow.down")
                 .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(OrbitoaColor.invertedInk.opacity(0.55))
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
                 .rotationEffect(.radians(tipAngle))
                 .offset(x: tipX, y: tipY)
         }
-        .animation(reduceMotion ? nil : .interactiveSpring(response: 0.2, dampingFraction: 0.85), value: dialFraction)
+        .animation(
+            reduceMotion ? nil : .interactiveSpring(response: 0.2, dampingFraction: 0.85),
+            value: dialFraction
+        )
         .accessibilityHidden(true)
     }
 
     private var centerReadout: some View {
         VStack(spacing: 4) {
             Text("\(minutes)")
-                .font(.system(size: 56, weight: .medium).monospacedDigit())
+                .font(OrbitoaTypography.outfit(size: 56, weight: .regular, relativeTo: .largeTitle).monospacedDigit())
                 .foregroundStyle(OrbitoaColor.primaryInk)
                 .contentTransition(.numericText())
 
             Text(minutes == 1 ? "MIN" : "MINS")
-                .font(.system(size: 15, weight: .bold))
-                .tracking(1.0)
+                .font(.system(size: 14, weight: .bold))
+                .tracking(1.2)
                 .foregroundStyle(OrbitoaColor.primaryInk)
         }
     }
@@ -150,4 +154,12 @@ public struct FocusDialView: View {
             onChangeMinutes(resolved)
         }
     }
+}
+
+#Preview("Focus Dial — 15 min") {
+    ZStack {
+        OrbitoaColor.canvas.ignoresSafeArea()
+        FocusDialView(minutes: 15) { _ in }
+    }
+    .preferredColorScheme(.dark)
 }

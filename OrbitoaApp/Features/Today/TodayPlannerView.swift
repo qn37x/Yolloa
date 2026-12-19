@@ -8,6 +8,8 @@ private enum TodayPlannerModal: Identifiable {
     case quickAdd(section: TimeOfDaySection, date: Date)
     case fullComposer(QuickAddDraftPayload)
     case scheduleTask(OrbitoaTask)
+    case taskQuickAction(OrbitoaTask)
+    case editTask(OrbitoaTask)
 
     var id: String {
         switch self {
@@ -17,6 +19,8 @@ private enum TodayPlannerModal: Identifiable {
         case let .quickAdd(section, _): return "quickAdd-\(section.rawValue)"
         case let .fullComposer(payload): return "fullComposer-\(payload.id.uuidString)"
         case let .scheduleTask(task): return "scheduleTask-\(task.id.uuidString)"
+        case let .taskQuickAction(task): return "taskQuickAction-\(task.id.uuidString)"
+        case let .editTask(task): return "editTask-\(task.id.uuidString)"
         }
     }
 }
@@ -27,11 +31,14 @@ public struct TodayPlannerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \OrbitoaTask.sortOrder) private var allTasks: [OrbitoaTask]
+    @Query(sort: \TaskList.sortOrder) private var taskLists: [TaskList]
     @Query private var profiles: [UserProfile]
 
     @State private var viewModel: TodayPlannerViewModel
     @State private var activeModal: TodayPlannerModal?
     @State private var pendingFullComposer: QuickAddDraftPayload?
+    @State private var pendingEditTask: OrbitoaTask?
+    @State private var pendingScheduleTask: OrbitoaTask?
     @State private var shouldOpenMoodAfterDismiss = false
 
     private let onAddTask: () -> Void
@@ -183,26 +190,66 @@ private extension TodayPlannerView {
             }
 
         case let .scheduleTask(task):
-            TodayScheduleSheet(
-                task: task,
-                initialDate: viewModel.selectedDate,
-                onSaveSchedule: { chosenDate, chosenStartTime in
-                    viewModel.scheduleTask(task, on: chosenDate, startTime: chosenStartTime, in: modelContext)
-                    viewModel.syncWidgetSnapshots(from: allTasks)
-                },
-                onMoveToAnytime: {
-                    viewModel.moveTask(task, toSection: .anytime, in: modelContext)
-                    viewModel.syncWidgetSnapshots(from: allTasks)
-                }
-            )
-            .presentationDetents([.medium, .large])
+            scheduleTaskModal(for: task)
+
+        case let .taskQuickAction(task):
+            taskQuickActionModal(for: task)
+
+        case let .editTask(task):
+            TaskComposerView(editingTask: task, mode: .calendar) { _ in
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
         }
+    }
+
+    func scheduleTaskModal(for task: OrbitoaTask) -> some View {
+        TodayScheduleSheet(
+            task: task,
+            initialDate: viewModel.selectedDate,
+            onSaveSchedule: { chosenDate, chosenStartTime in
+                viewModel.scheduleTask(task, on: chosenDate, startTime: chosenStartTime, in: modelContext)
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            },
+            onMoveToAnytime: {
+                viewModel.moveTask(task, toSection: .anytime, in: modelContext)
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            }
+        )
+        .presentationDetents([.medium, .large])
+    }
+
+    func taskQuickActionModal(for task: OrbitoaTask) -> some View {
+        TaskQuickActionSheet(
+            task: task,
+            lists: taskLists,
+            onEdit: { pendingEditTask = task },
+            onMoveToList: { targetListID in
+                task.listID = targetListID
+                try? modelContext.save()
+            },
+            onStartTask: { onStartFocus(task) },
+            onSkipTask: {
+                viewModel.moveToTomorrow(task, in: modelContext)
+                viewModel.syncWidgetSnapshots(from: allTasks)
+            },
+            onSchedule: { pendingScheduleTask = task }
+        )
     }
 
     func handleModalDismissal() {
         if let payload = pendingFullComposer {
             pendingFullComposer = nil
             activeModal = .fullComposer(payload)
+            return
+        }
+        if let task = pendingEditTask {
+            pendingEditTask = nil
+            activeModal = .editTask(task)
+            return
+        }
+        if let task = pendingScheduleTask {
+            pendingScheduleTask = nil
+            activeModal = .scheduleTask(task)
             return
         }
         if shouldOpenMoodAfterDismiss {
@@ -350,7 +397,7 @@ private extension TodayPlannerView {
                 viewModel.toggleCompletion(for: task, in: modelContext)
                 viewModel.syncWidgetSnapshots(from: allTasks)
             },
-            onSelect: { onSelectTask(task) },
+            onSelect: { activeModal = .taskQuickAction(task) },
             onStartFocus: { onStartFocus(task) },
             onMoveSection: { section in
                 viewModel.moveTask(task, toSection: section, in: modelContext)

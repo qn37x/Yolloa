@@ -13,7 +13,9 @@ public struct TodoInboxView: View {
     @State private var isShowingNewListSheet = false
     @State private var isShowingEditLists = false
     @State private var editingList: TaskList?
+    @State private var quickActionTask: OrbitoaTask?
     @State private var editingTask: OrbitoaTask?
+    @State private var schedulingTask: OrbitoaTask?
     @State private var listPendingDeletion: TaskList?
     @State private var categoryTargetTask: OrbitoaTask?
     @State private var customCategoryDraft = ""
@@ -117,8 +119,14 @@ public struct TodoInboxView: View {
                     initialTitle: quickAddTitle
                 ) { _ in quickAddTitle = "" }
             }
+            .sheet(item: $quickActionTask) { task in
+                quickActionSheet(for: task, sortedLists: sortedLists)
+            }
             .sheet(item: $editingTask) { task in
                 detailSheet(for: task, sortedLists: sortedLists, categories: categories)
+            }
+            .sheet(item: $schedulingTask) { task in
+                scheduleSheet(for: task)
             }
             .alert("Set Category", isPresented: isShowingCategoryAlert) {
                 categoryAlertActions
@@ -204,7 +212,7 @@ private extension TodoInboxView {
                     onToggleComplete: { viewModel.toggleTaskCompletion($0, in: modelContext) },
                     onEdit: { task in
                         onSelectTask(task)
-                        editingTask = task
+                        quickActionTask = task
                     },
                     onMoveToList: { task, targetListID in
                         animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
@@ -347,6 +355,46 @@ private extension TodoInboxView {
                 viewModel.dismissUndoBanner()
             }
         }
+    }
+
+    func quickActionSheet(for task: OrbitoaTask, sortedLists: [TaskList]) -> some View {
+        TaskQuickActionSheet(
+            task: task,
+            lists: sortedLists,
+            onEdit: { editingTask = task },
+            onMoveToList: { targetListID in
+                animateChange { viewModel.moveTask(task, toListID: targetListID, in: modelContext) }
+            },
+            onStartTask: { onStartFocus(task) },
+            onSkipTask: { skipTaskFromInbox(task) },
+            onSchedule: { schedulingTask = task }
+        )
+    }
+
+    func scheduleSheet(for task: OrbitoaTask) -> some View {
+        TodayScheduleSheet(
+            task: task,
+            initialDate: task.scheduledDate ?? Date(),
+            onSaveSchedule: { chosenDate, chosenStartTime in
+                task.reschedule(to: chosenDate, startTime: chosenStartTime)
+                try? modelContext.save()
+            },
+            onMoveToAnytime: {
+                task.reschedule(to: nil, startTime: nil, section: .anytime)
+                try? modelContext.save()
+            }
+        )
+        .presentationDetents([.medium, .large])
+    }
+
+    func skipTaskFromInbox(_ task: OrbitoaTask) {
+        let nextOrder = (tasks.map(\.sortOrder).max() ?? 0) + 1
+        task.sortOrder = nextOrder
+        if task.isScheduled {
+            let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+            task.reschedule(to: tomorrow, startTime: nil, section: task.section)
+        }
+        try? modelContext.save()
     }
 
     func detailSheet(for task: OrbitoaTask, sortedLists: [TaskList], categories: [String]) -> some View {

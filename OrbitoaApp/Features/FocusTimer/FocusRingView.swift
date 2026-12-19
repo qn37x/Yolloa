@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Thick OLED focus progress ring with warm cream arc, directional capsule tip, and inner emoji disc.
+/// Thick OLED focus progress ring with Cosmic Latte arc, directional capsule tip, and flush inner medallion.
 public struct FocusRingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isTipPulsing = false
@@ -36,32 +36,41 @@ public struct FocusRingView: View {
         return min(max(progress, 0.0), 1.0)
     }
 
+    private var displayedProgress: Double {
+        max(normalizedProgress, 0.02)
+    }
+
+    private var arcOpacity: Double {
+        isRunning ? 1.0 : 0.72
+    }
+
+    private var medallionOpacity: Double {
+        isRunning ? 1.0 : 0.68
+    }
+
     public var body: some View {
         let ringDiameter = max(44, size - ringWidth)
         let ringRadius = ringDiameter / 2
-        let innerSize = max(44, size - (ringWidth * 2) - 18)
+        let innerSize = max(44, size - (ringWidth * 2))
 
         ZStack {
             Circle()
-                .fill(OrbitoaColor.warmCream.opacity(0.08))
+                .fill(OrbitoaColor.cosmicLatte.opacity(isRunning ? 0.08 : 0.04))
                 .frame(width: size + 24, height: size + 24)
                 .blur(radius: 18)
                 .accessibilityHidden(true)
 
             Circle()
-                .fill(badgeColor.fillColor.opacity(isRunning ? 0.96 : 0.72))
+                .fill(badgeColor.fillColor.opacity(medallionOpacity))
                 .frame(width: innerSize, height: innerSize)
-                .overlay(
-                    Circle()
-                        .strokeBorder(OrbitoaColor.divider.opacity(0.45), lineWidth: 1)
-                )
 
             Text(emoji)
-                .font(.system(size: innerSize * 0.44))
+                .font(.system(size: innerSize * 0.46))
+                .opacity(isRunning ? 1.0 : 0.72)
                 .accessibilityHidden(true)
 
             Circle()
-                .stroke(OrbitoaColor.hex("#262624"), lineWidth: ringWidth)
+                .stroke(OrbitoaColor.oledElevated, lineWidth: ringWidth)
                 .frame(width: ringDiameter, height: ringDiameter)
 
             progressArc(diameter: ringDiameter)
@@ -70,6 +79,7 @@ public struct FocusRingView: View {
         }
         .frame(width: size, height: size)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: normalizedProgress)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: isRunning)
         .onAppear { updatePulseState() }
         .onChange(of: isRunning) { _, _ in updatePulseState() }
         .onChange(of: reduceMotion) { _, _ in updatePulseState() }
@@ -78,43 +88,32 @@ public struct FocusRingView: View {
         .accessibilityValue("\(Int((normalizedProgress * 100).rounded())) percent complete")
     }
 
-    @ViewBuilder
     private func progressArc(diameter: CGFloat) -> some View {
-        if normalizedProgress > 0.001 {
-            Circle()
-                .trim(from: 0, to: normalizedProgress)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            OrbitoaColor.warmCream,
-                            OrbitoaColor.hex("#E6D9B5")
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottomTrailing
-                    ),
-                    style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .frame(width: diameter, height: diameter)
-                .shadow(color: OrbitoaColor.warmCream.opacity(0.28), radius: 10, x: 0, y: 0)
-        }
+        Circle()
+            .trim(from: 0, to: displayedProgress)
+            .stroke(
+                OrbitoaColor.cosmicLatte.opacity(arcOpacity),
+                style: StrokeStyle(lineWidth: ringWidth, lineCap: .round)
+            )
+            .rotationEffect(.degrees(-90))
+            .frame(width: diameter, height: diameter)
+            .shadow(color: OrbitoaColor.cosmicLatte.opacity(isRunning ? 0.24 : 0.1), radius: 10, x: 0, y: 0)
     }
 
     private func tipCapsuleIndicator(radius: CGFloat) -> some View {
-        let angle = -Double.pi / 2 + normalizedProgress * 2 * Double.pi
+        let angle = -Double.pi / 2 + displayedProgress * 2 * Double.pi
         let offsetX = cos(angle) * radius
         let offsetY = sin(angle) * radius
         let shouldPulse = isRunning && !reduceMotion && isTipPulsing
 
         return ZStack {
             Capsule()
-                .fill(OrbitoaColor.warmCream)
-                .frame(width: max(36, ringWidth * 1.4), height: max(22, ringWidth * 0.88))
-                .shadow(color: OrbitoaColor.warmCream.opacity(0.35), radius: 8, x: 0, y: 0)
+                .fill(OrbitoaColor.cosmicLatte.opacity(arcOpacity))
+                .frame(width: max(36, ringWidth * 1.32), height: max(22, ringWidth * 0.88))
 
             Image(systemName: "arrow.right")
                 .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(OrbitoaColor.invertedInk)
+                .foregroundStyle(OrbitoaColor.cosmicLatteInk)
         }
         .rotationEffect(.radians(angle + Double.pi / 2))
         .scaleEffect(shouldPulse ? 1.05 : 1.0)
@@ -131,4 +130,20 @@ public struct FocusRingView: View {
             isTipPulsing = false
         }
     }
+}
+
+#Preview("Focus Ring — Running") {
+    ZStack {
+        OrbitoaColor.canvas.ignoresSafeArea()
+        FocusRingView(progress: 0.08, emoji: "⏳", badgeColor: .cream, isRunning: true)
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Focus Ring — Paused") {
+    ZStack {
+        OrbitoaColor.canvas.ignoresSafeArea()
+        FocusRingView(progress: 0.16, emoji: "⏳", badgeColor: .cream, isRunning: false)
+    }
+    .preferredColorScheme(.dark)
 }
