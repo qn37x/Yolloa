@@ -34,7 +34,7 @@ public final class ChatHistoryStore {
         let resolvedTitle = trimmed.isEmpty ? Self.defaultSessionTitle : trimmed
         let session = OrbitoaChatSession(title: resolvedTitle, createdAt: date, updatedAt: date)
         modelContext.insert(session)
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ChatHistoryStore")
         return session
     }
 
@@ -53,7 +53,7 @@ public final class ChatHistoryStore {
         if message.role == .user && session.title == Self.defaultSessionTitle {
             session.title = Self.autoTitle(from: message.text)
         }
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ChatHistoryStore")
         return persisted
     }
 
@@ -65,7 +65,7 @@ public final class ChatHistoryStore {
         existing.content = message.text
         existing.metadataJSON = message.encodeMetadata()
         session.updatedAt = max(session.updatedAt, Date())
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ChatHistoryStore")
     }
 
     /// Deletes all persisted messages inside `session` and resets its title for a clean slate.
@@ -77,13 +77,13 @@ public final class ChatHistoryStore {
         }
         session.title = Self.defaultSessionTitle
         session.updatedAt = date
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ChatHistoryStore")
     }
 
     /// Deletes `session` and cascades deletion to all of its persisted messages.
     public func deleteSession(_ session: OrbitoaChatSession) {
         modelContext.delete(session)
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ChatHistoryStore")
     }
 
     /// Derives a concise session title from the first user message.

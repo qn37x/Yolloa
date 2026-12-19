@@ -141,7 +141,7 @@ struct OrbitoaWidgetStore: Sendable {
                 id: UUID(),
                 title: "Deep work",
                 emoji: "🧠",
-                badgeColorHex: "#E8E2FF",
+                badgeColorHex: "#FFF8E7",
                 section: "morning",
                 startTime: nil,
                 durationMinutes: 90,
@@ -161,19 +161,35 @@ struct OrbitoaWidgetStore: Sendable {
     }
 }
 
-/// Self-contained color helpers for widgets without importing `OrbitoaApp/DesignSystem`.
+/// Self-contained Cosmic Latte + OLED black color helpers for widgets.
 enum OrbitoaWidgetPalette {
-    static let periwinkle = Color(red: 0.545, green: 0.471, blue: 1.0)
-    static let periwinkleSoft = Color(red: 0.835, green: 0.784, blue: 0.973)
-    static let lavenderSurface = Color(red: 0.933, green: 0.925, blue: 0.984)
-    static let canvasDark = Color(red: 0.075, green: 0.059, blue: 0.129)
-    static let success = Color(red: 0.278, green: 0.788, blue: 0.514)
+    static let cosmicLatte = Color(.sRGB, red: 1.0, green: 0.973, blue: 0.906, opacity: 1.0)
+    static let cosmicLatteSoft = Color(.sRGB, red: 0.918, green: 0.902, blue: 0.867, opacity: 1.0)
+    static let canvasDark = Color(.sRGB, red: 0.0, green: 0.0, blue: 0.0, opacity: 1.0)
+    static let success = Color(.sRGB, red: 0.278, green: 0.788, blue: 0.514, opacity: 1.0)
+
+    static var accent: Color {
+        adaptive(lightHex: "#111111", darkHex: "#FFF8E7")
+    }
+
+    static var surfacePill: Color {
+        adaptive(lightHex: "#F2F0EA", darkHex: "#1F1F1F")
+    }
 
     static var systemBackground: Color {
+        adaptive(lightHex: "#FFFFFF", darkHex: "#000000")
+    }
+
+    static func adaptive(lightHex: String, darkHex: String) -> Color {
         #if canImport(UIKit)
-        Color(uiColor: .systemBackground)
+        Color(
+            uiColor: UIColor { traits in
+                let hex = traits.userInterfaceStyle == .dark ? darkHex : lightHex
+                return UIColor(color(hex: hex))
+            }
+        )
         #else
-        Color.white
+        color(hex: darkHex)
         #endif
     }
 
@@ -182,11 +198,11 @@ enum OrbitoaWidgetPalette {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
         guard cleaned.count == 6, cleaned.allSatisfy(\.isHexDigit) else {
-            return periwinkleSoft
+            return cosmicLatteSoft
         }
         var value: UInt64 = 0
         guard Scanner(string: cleaned).scanHexInt64(&value) else {
-            return periwinkleSoft
+            return cosmicLatteSoft
         }
         let red = Double((value >> 16) & 0xFF) / 255.0
         let green = Double((value >> 8) & 0xFF) / 255.0

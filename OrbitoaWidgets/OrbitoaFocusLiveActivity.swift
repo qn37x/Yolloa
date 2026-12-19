@@ -16,7 +16,7 @@ struct OrbitoaFocusLiveActivity: Widget {
                 state: context.state
             )
             .activityBackgroundTint(OrbitoaWidgetPalette.canvasDark)
-            .activitySystemActionForegroundColor(OrbitoaWidgetPalette.periwinkleSoft)
+            .activitySystemActionForegroundColor(OrbitoaWidgetPalette.cosmicLatte)
             .widgetURL(URL(string: "orbitoa://focus"))
         } dynamicIsland: { context in
             DynamicIsland {
@@ -33,7 +33,7 @@ struct OrbitoaFocusLiveActivity: Widget {
                     VStack(alignment: .trailing, spacing: 2) {
                         OrbitoaFocusCountdownLabel(state: context.state)
                             .font(.headline.monospacedDigit())
-                            .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
+                            .foregroundStyle(OrbitoaWidgetPalette.cosmicLatte)
                         Text(context.state.isRunning ? "Focusing" : "Paused")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -54,10 +54,10 @@ struct OrbitoaFocusLiveActivity: Widget {
                             Spacer()
                             Text("\(Int((context.state.progressFraction * 100).rounded()))%")
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
+                                .foregroundStyle(OrbitoaWidgetPalette.cosmicLatte)
                         }
                         ProgressView(value: context.state.progressFraction)
-                            .tint(OrbitoaWidgetPalette.periwinkle)
+                            .tint(OrbitoaWidgetPalette.cosmicLatte)
                     }
                 }
             } compactLeading: {
@@ -66,13 +66,13 @@ struct OrbitoaFocusLiveActivity: Widget {
             } compactTrailing: {
                 Text(context.state.formattedRemaining)
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(OrbitoaWidgetPalette.cosmicLatte)
             } minimal: {
                 Text(context.attributes.taskEmoji)
                     .font(.caption2)
             }
             .widgetURL(URL(string: "orbitoa://focus"))
-            .keylineTint(OrbitoaWidgetPalette.periwinkle)
+            .keylineTint(OrbitoaWidgetPalette.cosmicLatte)
         }
     }
 }
@@ -107,11 +107,11 @@ struct OrbitoaFocusLockScreenView: View {
 
                 OrbitoaFocusCountdownLabel(state: state)
                     .font(.title2.weight(.bold).monospacedDigit())
-                    .foregroundStyle(OrbitoaWidgetPalette.periwinkleSoft)
+                    .foregroundStyle(OrbitoaWidgetPalette.cosmicLatte)
             }
 
             ProgressView(value: state.progressFraction)
-                .tint(OrbitoaWidgetPalette.periwinkle)
+                .tint(OrbitoaWidgetPalette.cosmicLatte)
         }
         .padding(16)
     }

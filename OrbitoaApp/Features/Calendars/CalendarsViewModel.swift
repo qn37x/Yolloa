@@ -197,7 +197,7 @@ public final class CalendarsViewModel {
     /// Toggles whether sync is enabled for a connected calendar feed.
     public func toggleEnabled(_ connection: CalendarConnection, in context: ModelContext) {
         connection.isEnabled.toggle()
-        try? context.save()
+        context.orbitoaSave(operation: "CalendarsViewModel")
         statusMessage = connection.isEnabled
             ? "\(connection.calendarTitle) enabled."
             : "\(connection.calendarTitle) paused."
@@ -206,7 +206,7 @@ public final class CalendarsViewModel {
     /// Toggles whether events from `connection` overlay the Today timeline.
     public func toggleTimelineVisibility(_ connection: CalendarConnection, in context: ModelContext) {
         connection.isVisibleInTimeline.toggle()
-        try? context.save()
+        context.orbitoaSave(operation: "CalendarsViewModel")
         statusMessage = connection.isVisibleInTimeline
             ? "\(connection.calendarTitle) shown on Today."
             : "\(connection.calendarTitle) hidden from Today."
@@ -218,7 +218,7 @@ public final class CalendarsViewModel {
         let provider = connection.provider
         let email = connection.accountEmail
         context.delete(connection)
-        try? context.save()
+        context.orbitoaSave(operation: "CalendarsViewModel")
 
         if provider == .googleCalendar {
             let remaining = (try? context.fetch(FetchDescriptor<CalendarConnection>())) ?? []

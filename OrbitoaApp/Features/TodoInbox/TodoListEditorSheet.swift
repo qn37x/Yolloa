@@ -417,19 +417,10 @@ private extension TodoListEditorSheet {
     func saveList() {
         if let editingList {
             let draft = TodoListDraft(
-                name: name,
-                details: details,
-                emoji: emoji,
-                color: badgeColor,
-                category: category,
-                isPinned: isPinned
+                name: name, details: details, emoji: emoji,
+                color: badgeColor, category: category, isPinned: isPinned
             )
-            let didUpdate = viewModel.updateList(
-                editingList,
-                with: draft,
-                in: modelContext
-            )
-            guard didUpdate else {
+            guard viewModel.updateList(editingList, with: draft, in: modelContext) else {
                 validationError = "Please enter a non-empty list name."
                 return
             }
@@ -437,13 +428,8 @@ private extension TodoListEditorSheet {
             dismiss()
         } else {
             guard let created = viewModel.createList(
-                name: name,
-                details: details,
-                emoji: emoji,
-                color: badgeColor,
-                category: category,
-                isPinned: isPinned,
-                in: modelContext
+                name: name, details: details, emoji: emoji, color: badgeColor,
+                category: category, isPinned: isPinned, in: modelContext
             ) else {
                 validationError = "Please enter a non-empty list name."
                 return
@@ -454,9 +440,7 @@ private extension TodoListEditorSheet {
     }
 
     func confirmDeleteList() {
-        guard let editingList else {
-            return
-        }
+        guard let editingList else { return }
         viewModel.deleteList(editingList, in: modelContext)
         onDeleted()
         dismiss()

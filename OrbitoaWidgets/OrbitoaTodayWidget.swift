@@ -116,7 +116,7 @@ struct OrbitoaTodayWidgetEntryView: View {
                 LinearGradient(
                     colors: [
                         OrbitoaWidgetPalette.systemBackground,
-                        OrbitoaWidgetPalette.lavenderSurface.opacity(0.45)
+                        OrbitoaWidgetPalette.surfacePill.opacity(0.45)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -134,10 +134,10 @@ struct OrbitoaTodayWidgetEntryView: View {
                 Spacer()
                 Text("\(entry.completedCount)/\(entry.totalCount)")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(OrbitoaWidgetPalette.periwinkle)
+                    .foregroundStyle(OrbitoaWidgetPalette.accent)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
-                    .background(OrbitoaWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(OrbitoaWidgetPalette.surfacePill, in: Capsule())
             }
 
             if let task = entry.nextIncompleteTask ?? entry.tasks.first {
@@ -150,7 +150,7 @@ struct OrbitoaTodayWidgetEntryView: View {
 
             Spacer(minLength: 0)
             ProgressView(value: entry.progressFraction)
-                .tint(OrbitoaWidgetPalette.periwinkle)
+                .tint(OrbitoaWidgetPalette.accent)
         }
     }
 
@@ -196,7 +196,7 @@ struct OrbitoaTodayWidgetEntryView: View {
                 Text("TODAY")
                     .font(.caption2.weight(.bold))
                     .tracking(0.8)
-                    .foregroundStyle(OrbitoaWidgetPalette.periwinkle)
+                    .foregroundStyle(OrbitoaWidgetPalette.accent)
 
                 Text("\(entry.completedCount)/\(entry.totalCount) done")
                     .font(.headline)
@@ -214,10 +214,10 @@ struct OrbitoaTodayWidgetEntryView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(OrbitoaWidgetPalette.lavenderSurface, in: Capsule())
+                    .background(OrbitoaWidgetPalette.surfacePill, in: Capsule())
                 } else {
                     ProgressView(value: entry.progressFraction)
-                        .tint(OrbitoaWidgetPalette.periwinkle)
+                        .tint(OrbitoaWidgetPalette.accent)
                 }
             }
             .frame(maxWidth: 108, alignment: .leading)
@@ -262,7 +262,7 @@ struct OrbitoaTodayWidgetEntryView: View {
             Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
                 .font(.subheadline)
                 .foregroundStyle(
-                    task.isCompleted ? OrbitoaWidgetPalette.success : OrbitoaWidgetPalette.periwinkle
+                    task.isCompleted ? OrbitoaWidgetPalette.success : OrbitoaWidgetPalette.accent
                 )
         }
         .frame(minHeight: 28)

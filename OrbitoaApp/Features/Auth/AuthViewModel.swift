@@ -266,7 +266,7 @@ public final class AuthViewModel {
         errorMessage = nil
         profile.isAuthenticated = false
         profile.authProvider = "guest"
-        try? context.save()
+        context.orbitoaSave(operation: "AuthViewModel")
         statusMessage = "Continuing as guest."
     }
 
@@ -280,7 +280,7 @@ public final class AuthViewModel {
         emailInput = ""
         passwordInput = ""
         displayNameInput = ""
-        try? context.save()
+        context.orbitoaSave(operation: "AuthViewModel")
         statusMessage = "Signed out."
     }
 

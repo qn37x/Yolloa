@@ -80,7 +80,7 @@ public final class RoutinesViewModel {
     /// Toggles a routine's active cadence flag and persists the change.
     public func toggleActive(_ routine: RoutineTemplate, in context: ModelContext) {
         routine.isActive.toggle()
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         errorMessage = nil
         statusMessage = routine.isActive
             ? "\(routine.title) is now active"
@@ -118,7 +118,7 @@ public final class RoutinesViewModel {
             routine.steps.append(step)
         }
 
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         errorMessage = nil
         statusMessage = "Added \(routine.title) to your routines"
         return routine
@@ -172,7 +172,7 @@ public final class RoutinesViewModel {
             statusMessage = "Created \(cleanTitle)"
         }
 
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         isShowingEditor = false
         editingRoutine = nil
         return target
@@ -186,7 +186,7 @@ public final class RoutinesViewModel {
         }
         let deletedTitle = routine.title
         context.delete(routine)
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         errorMessage = nil
         statusMessage = "Deleted \(deletedTitle)"
     }
@@ -241,7 +241,7 @@ public final class RoutinesViewModel {
             task.subtasks.append(subtask)
         }
 
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         syncWidgetSnapshots(for: dayStart, in: context)
         errorMessage = nil
         statusMessage = orderedSteps.isEmpty
@@ -252,7 +252,7 @@ public final class RoutinesViewModel {
 
     /// Records completion feedback when a user finishes a routine run.
     public func completeRoutineRun(_ routine: RoutineTemplate, in context: ModelContext) {
-        try? context.save()
+        context.orbitoaSave(operation: "RoutinesViewModel")
         errorMessage = nil
         statusMessage = "Completed \(routine.title)!"
     }

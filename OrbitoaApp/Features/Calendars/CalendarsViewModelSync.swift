@@ -158,7 +158,7 @@ extension CalendarsViewModel {
         }
 
         syncSharedWidgetTasks(for: dayStart, in: context)
-        try? context.save()
+        context.orbitoaSave(operation: "CalendarsViewModelSync")
 
         return CalendarSyncSummary(
             importedCount: plan.toInsert.count,

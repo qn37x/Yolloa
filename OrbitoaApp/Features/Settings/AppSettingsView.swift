@@ -144,7 +144,7 @@ private extension AppSettingsView {
             OrbitoaSecondaryButton(title: "Create Local Profile", leadingSystemImage: "person.badge.plus") {
                 let profile = UserProfile()
                 modelContext.insert(profile)
-                try? modelContext.save()
+                modelContext.orbitoaSave(operation: "AppSettingsView")
                 displayNameDraft = profile.displayName
             }
         }
@@ -329,7 +329,7 @@ private extension AppSettingsView {
         }
         if let profile = profiles.first {
             profile.hasCompletedOnboarding = false
-            try? modelContext.save()
+            modelContext.orbitoaSave(operation: "AppSettingsView")
         }
         activeViewModel.statusMessage = "Onboarding marked ready to replay."
     }

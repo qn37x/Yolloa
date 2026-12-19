@@ -77,7 +77,9 @@ public struct GemmaRuntimeConfiguration: Equatable, Sendable {
         do {
             try fileManager.createDirectory(at: dirURL, withIntermediateDirectories: true)
             if fileManager.isWritableFile(atPath: dirURL.path) { return trimmed }
-        } catch {}
+        } catch {
+            OrbitoaEngineDiagnostics.logEngineFailure(stage: "cacheDir", configuration: nil, error: error)
+        }
         return resolveEngineCacheDirectory(fileManager: fileManager)
     }
 

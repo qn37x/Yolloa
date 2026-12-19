@@ -288,7 +288,7 @@ public struct ExploreRoutinesSheetView: View {
             modelContext.insert(subtask)
             task.subtasks.append(subtask)
         }
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "ExploreRoutinesSheetView")
         addedIDs.insert(item.id)
         confirmationBanner = "Added \(item.title) to \(dayTitle)"
         onRoutineAdded()

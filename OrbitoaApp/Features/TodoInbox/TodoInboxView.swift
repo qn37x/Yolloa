@@ -276,7 +276,7 @@ private extension TodoInboxView {
             categoryName: viewModel.criteria.selectedCategory
         )
         modelContext.insert(task)
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "TodoInboxView")
         quickAddTitle = ""
         animateChange { isShowingInlineQuickAdd = false }
     }
@@ -322,7 +322,7 @@ private extension TodoInboxView {
             categoryName: viewModel.criteria.selectedCategory
         )
         modelContext.insert(task)
-        try? modelContext.save()
+        modelContext.orbitoaSave(operation: "TodoInboxView")
     }
 
     func toggleSectionKey(_ key: String) {
@@ -415,17 +415,9 @@ private extension TodoInboxView {
 }
 
 #Preview("To-do Inbox") {
-    let config = ModelConfiguration(
-        isStoredInMemoryOnly: true,
-        groupContainer: .none,
-        cloudKitDatabase: .none
-    )
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, groupContainer: .none, cloudKitDatabase: .none)
     if let container = try? ModelContainer(
-        for: OrbitoaTask.self,
-        SubTask.self,
-        TaskList.self,
-        UserProfile.self,
-        configurations: config
+        for: OrbitoaTask.self, SubTask.self, TaskList.self, UserProfile.self, configurations: config
     ) {
         let context = container.mainContext
         context.insert(
