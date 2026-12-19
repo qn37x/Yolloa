@@ -145,6 +145,7 @@ public actor GemmaPlannerEngine {
     private var activeConfiguration: GemmaRuntimeConfiguration?
     private var activeThinkingMode = false
     private var interruptedDuringActiveTurn = false
+    private var memoryWindow = GemmaConversationMemoryWindow()
 
     public init(
         runtime: (any GemmaInferenceRuntime)? = nil, capabilities: GemmaDeviceCapabilities = .current,
@@ -212,9 +213,10 @@ public actor GemmaPlannerEngine {
         if !isSessionLoaded || loadedModelPath != canonicalPath { try await prepare(modelURL: modelURL) }
         guard let runtime else { throw GemmaPlannerEngineError.runtimeUnavailable }
 
-        let activePrompt = enableThinking ? GemmaPlannerPromptBuilder.strategicThinkingPrompt : systemPrompt
+        let basePrompt = enableThinking ? GemmaPlannerPromptBuilder.strategicThinkingPrompt : systemPrompt
+        let contextualPrompt = memoryWindow.augmentedSystemPrompt(basePrompt: basePrompt)
         if activeThinkingMode != enableThinking {
-            try await runtime.reconfigureConversation(systemPrompt: activePrompt, enableThinking: enableThinking)
+            try await runtime.reconfigureConversation(systemPrompt: contextualPrompt, enableThinking: enableThinking)
             activeThinkingMode = enableThinking
         }
 
@@ -229,7 +231,7 @@ public actor GemmaPlannerEngine {
                 if validAudioClips.count <= 1 { return try await runtime.send(parts: parts) }
                 return try await Self.sendChunkedAudioRequest(
                     request, validAudioClips: validAudioClips, runtime: runtime,
-                    systemPrompt: activePrompt, enableThinking: enableThinking
+                    systemPrompt: contextualPrompt, enableThinking: enableThinking
                 )
             }
         } catch is CancellationError {
@@ -241,9 +243,11 @@ public actor GemmaPlannerEngine {
                 OrbitoaEngineDiagnostics.logEngineFailure(
                     stage: "send_post_tool_recovered", configuration: activeConfiguration, error: error
                 )
-                return makeResponse(
+                let recovered = makeResponse(
                     rawReply: "", newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
                 )
+                memoryWindow.recordTurn(userText: request.text, assistantReply: recovered.replyText)
+                return recovered
             }
             OrbitoaEngineDiagnostics.logEngineFailure(stage: "send", configuration: activeConfiguration, error: error)
             if let engineError = error as? GemmaPlannerEngineError { throw engineError }
@@ -252,9 +256,11 @@ public actor GemmaPlannerEngine {
 
         let newlyCreated = Array((await taskStore.recordedCreatedTasks()).dropFirst(baselineCreated))
         let newPlans = Array((await taskStore.recordedProposedPlans()).dropFirst(baselinePlans))
-        return makeResponse(
+        let response = makeResponse(
             rawReply: rawReplyText, newlyCreated: newlyCreated, newPlans: newPlans, usedThinking: enableThinking
         )
+        memoryWindow.recordTurn(userText: request.text, assistantReply: response.replyText)
+        return response
     }
 
     private func makeResponse(
@@ -283,8 +289,10 @@ public actor GemmaPlannerEngine {
     /// Resets conversation history while keeping the underlying loaded model ready.
     public func resetConversation() async throws {
         guard let runtime, isSessionLoaded else { throw GemmaPlannerEngineError.runtimeUnavailable }
+        memoryWindow.clear()
         do {
             try await runtime.resetConversation(systemPrompt: systemPrompt)
+            activeThinkingMode = false
         } catch let engineError as GemmaPlannerEngineError {
             OrbitoaEngineDiagnostics.logEngineFailure(
                 stage: "resetConversation", configuration: activeConfiguration, error: engineError
@@ -303,6 +311,7 @@ public actor GemmaPlannerEngine {
     /// Releases native runtime handles so memory can be reclaimed cleanly.
     public func releaseSession() async {
         await runtime?.close()
+        memoryWindow.clear()
         isSessionLoaded = false
         loadedModelPath = nil
         activeConfiguration = nil

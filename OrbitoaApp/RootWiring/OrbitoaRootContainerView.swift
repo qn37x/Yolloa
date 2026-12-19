@@ -19,7 +19,6 @@ private enum RootModalDestination: Identifiable {
 public struct OrbitoaRootContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
-    @Query(sort: \OrbitoaTask.sortOrder) private var tasks: [OrbitoaTask]
 
     @State private var fallbackCoordinator: OrbitoaRootCoordinator?
     private let injectedCoordinator: OrbitoaRootCoordinator?
@@ -137,6 +136,7 @@ private extension OrbitoaRootContainerView {
             todo: {
                 tabNavigationStack(for: .todo, coordinator: coordinator) {
                     TodoInboxView(
+                        viewModel: coordinator.todoViewModel,
                         onAddTask: {
                             coordinator.openTaskComposer()
                         },
@@ -150,6 +150,7 @@ private extension OrbitoaRootContainerView {
             today: {
                 tabNavigationStack(for: .today, coordinator: coordinator) {
                     TodayPlannerView(
+                        viewModel: coordinator.todayViewModel,
                         onAddTask: {
                             coordinator.openTaskComposer()
                         },
@@ -174,9 +175,10 @@ private extension OrbitoaRootContainerView {
             focus: {
                 tabNavigationStack(for: .focus, coordinator: coordinator) {
                     FocusTimerView(
+                        viewModel: coordinator.focusViewModel,
                         initialTask: coordinator.focusedTask,
                         onSessionCompleted: { _ in
-                            coordinator.syncWidgetTasks(from: tasks)
+                            coordinator.syncWidgetTasks(in: modelContext)
                         }
                     )
                 }
