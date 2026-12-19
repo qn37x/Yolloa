@@ -1,5 +1,40 @@
 import Foundation
+#if canImport(os)
+import os
+#endif
 import SwiftData
+
+private enum PersistenceFactoryLog {
+    #if canImport(os)
+    private static let logger = Logger(subsystem: "com.orbitoa.app", category: "PersistenceFactory")
+    #endif
+
+    static func error(_ message: String) {
+        #if canImport(os)
+        logger.error("\(message, privacy: .public)")
+        #endif
+    }
+}
+
+/// Versioned baseline SwiftData schema for Orbitoa enabling safe future schema migrations.
+public enum OrbitoaSchemaV1: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(1, 0, 0)
+
+    public static var models: [any PersistentModel.Type] {
+        OrbitoaModelContainerFactory.schemaTypes
+    }
+}
+
+/// Migration plan registered with SwiftData `ModelContainer` to support future schema evolutions.
+public enum OrbitoaMigrationPlan: SchemaMigrationPlan {
+    public static var schemas: [any VersionedSchema.Type] {
+        [OrbitoaSchemaV1.self]
+    }
+
+    public static var stages: [MigrationStage] {
+        []
+    }
+}
 
 /// Storage tier selected when initializing the SwiftData `ModelContainer`.
 public enum OrbitoaModelStorageTier: Equatable, Sendable {
@@ -71,7 +106,7 @@ public enum OrbitoaModelContainerFactory {
         },
         fileManager: FileManager = .default
     ) throws -> (container: ModelContainer, tier: OrbitoaModelStorageTier) {
-        let schema = Schema(schemaTypes)
+        let schema = Schema(versionedSchema: OrbitoaSchemaV1.self)
         if inMemory {
             return try makeInMemoryContainer(schema: schema)
         }
@@ -80,24 +115,33 @@ public enum OrbitoaModelContainerFactory {
             let groupSupportDir = groupBaseURL
                 .appendingPathComponent("Library", isDirectory: true)
                 .appendingPathComponent("Application Support", isDirectory: true)
-            if let result = try? makePersistentContainer(
-                schema: schema,
-                in: groupSupportDir,
-                fileManager: fileManager
-            ) {
+            do {
+                let result = try makePersistentContainer(
+                    schema: schema,
+                    in: groupSupportDir,
+                    fileManager: fileManager
+                )
                 return (result.container, .appGroup(result.storeURL))
+            } catch {
+                PersistenceFactoryLog.error(
+                    "App Group SwiftData store initialization failed: \(error.localizedDescription)"
+                )
             }
         }
 
-        if let appSupportDir = try? applicationSupportDirectoryProvider() {
+        do {
+            let appSupportDir = try applicationSupportDirectoryProvider()
             let localStoreDir = appSupportDir.appendingPathComponent("Orbitoa", isDirectory: true)
-            if let result = try? makePersistentContainer(
+            let result = try makePersistentContainer(
                 schema: schema,
                 in: localStoreDir,
                 fileManager: fileManager
-            ) {
-                return (result.container, .localSandbox(result.storeURL))
-            }
+            )
+            return (result.container, .localSandbox(result.storeURL))
+        } catch {
+            PersistenceFactoryLog.error(
+                "Local sandbox SwiftData store init failed; using in-memory: \(error.localizedDescription)"
+            )
         }
 
         return try makeInMemoryContainer(schema: schema)
@@ -115,7 +159,11 @@ public enum OrbitoaModelContainerFactory {
             url: storeURL,
             cloudKitDatabase: .none
         )
-        let container = try ModelContainer(for: schema, configurations: configuration)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: OrbitoaMigrationPlan.self,
+            configurations: configuration
+        )
         return (container, storeURL)
     }
 
@@ -128,7 +176,11 @@ public enum OrbitoaModelContainerFactory {
             groupContainer: .none,
             cloudKitDatabase: .none
         )
-        let container = try ModelContainer(for: schema, configurations: configuration)
+        let container = try ModelContainer(
+            for: schema,
+            migrationPlan: OrbitoaMigrationPlan.self,
+            configurations: configuration
+        )
         return (container, .inMemory)
     }
 }

@@ -82,7 +82,7 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
         let harness = makeCoordinator()
         let anchor = Date(timeIntervalSince1970: 1_700_000_000)
 
-        harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
+        harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor, seedDemoData: true)
 
         XCTAssertTrue(harness.coordinator.hasBootstrapped)
         XCTAssertNil(harness.coordinator.bootstrapErrorMessage)
@@ -95,7 +95,7 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
         XCTAssertEqual(seededProfiles.count, 1)
         XCTAssertFalse(harness.defaults.loadWidgetTasks().isEmpty)
 
-        harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
+        harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor, seedDemoData: true)
         XCTAssertEqual(harness.reloader.reloadAllCount, 1)
         let tasksAfterSecondCall = try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>())
         XCTAssertEqual(tasksAfterSecondCall.count, seededTasks.count)
@@ -247,5 +247,57 @@ final class OrbitoaRootCoordinatorTests: XCTestCase {
         XCTAssertTrue(coordinator.handleIncomingURL(try XCTUnwrap(URL(string: "orbitoa://widgets"))))
         XCTAssertFalse(coordinator.router.isShowingOnboarding)
         XCTAssertTrue(coordinator.isShowingWidgetGuide)
+    }
+
+    @MainActor
+    func testBootstrapCleanFirstLaunchShowsOnboardingWithoutDemoData() throws {
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let harness = makeCoordinator()
+        let anchor = Date(timeIntervalSince1970: 1_700_000_000)
+
+        harness.coordinator.bootstrapIfNeeded(in: container.mainContext, referenceDate: anchor)
+
+        XCTAssertTrue(harness.coordinator.hasBootstrapped)
+        XCTAssertNil(harness.coordinator.bootstrapErrorMessage)
+        XCTAssertTrue(harness.coordinator.router.isShowingOnboarding)
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<OrbitoaTask>()), 0)
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<CalendarConnection>()), 0)
+        XCTAssertEqual(try container.mainContext.fetchCount(FetchDescriptor<UserProfile>()), 1)
+    }
+
+    @MainActor
+    func testReconcileWidgetMutationsAppliesPendingCompletionsAndDeepLink() throws {
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let harness = makeCoordinator()
+        let anchor = Date(timeIntervalSince1970: 1_700_000_000)
+
+        let task = OrbitoaTask(
+            title: "Hydrate",
+            emoji: "💧",
+            section: .morning,
+            scheduledDate: anchor,
+            startTime: anchor,
+            isCompleted: false
+        )
+        container.mainContext.insert(task)
+        try container.mainContext.save()
+
+        harness.coordinator.syncWidgetTasks(from: [task], referenceDate: anchor)
+        let intentResult = OrbitoaWidgetIntentEngine.completeNextTask(in: harness.defaults)
+        XCTAssertEqual(intentResult.completedTask?.id, task.id)
+        OrbitoaWidgetIntentEngine.enqueueOpenTodayDeepLink(in: harness.defaults)
+        harness.coordinator.router.selectedTab = .focus
+
+        let applied = harness.coordinator.reconcileWidgetMutations(
+            in: container.mainContext,
+            referenceDate: anchor
+        )
+
+        XCTAssertEqual(applied, 1)
+        XCTAssertTrue(task.isCompleted)
+        XCTAssertEqual(task.completedAt, anchor)
+        XCTAssertTrue(harness.defaults.loadPendingTaskCompletions().isEmpty)
+        XCTAssertEqual(harness.defaults.loadWidgetTasks().first?.isCompleted, true)
+        XCTAssertEqual(harness.coordinator.router.selectedTab, .today)
     }
 }

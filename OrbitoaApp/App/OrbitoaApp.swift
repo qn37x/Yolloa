@@ -25,15 +25,15 @@ struct OrbitoaApp: App {
     #if canImport(UIKit)
     @UIApplicationDelegateAdaptor(OrbitoaAppDelegate.self) private var appDelegate
     #endif
-    private let containerResult: Result<ModelContainer, Error>
+    private let containerResult: Result<(container: ModelContainer, tier: OrbitoaModelStorageTier), Error>
 
     init() {
         do {
-            let persistent = try OrbitoaModelContainerFactory.makeContainer(inMemory: false)
-            containerResult = .success(persistent)
+            let resolved = try OrbitoaModelContainerFactory.makeContainerWithTier(inMemory: false)
+            containerResult = .success(resolved)
         } catch {
             do {
-                let fallback = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+                let fallback = try OrbitoaModelContainerFactory.makeContainerWithTier(inMemory: true)
                 containerResult = .success(fallback)
             } catch let fallbackError {
                 containerResult = .failure(fallbackError)
@@ -44,9 +44,11 @@ struct OrbitoaApp: App {
     var body: some Scene {
         WindowGroup {
             switch containerResult {
-            case .success(let container):
-                OrbitoaRootContainerView()
-                    .modelContainer(container)
+            case .success(let resolved):
+                OrbitoaRootContainerView(
+                    isUsingInMemoryFallback: resolved.tier == .inMemory
+                )
+                .modelContainer(resolved.container)
             case .failure(let error):
                 OrbitoaContainerRecoveryView(errorMessage: error.localizedDescription)
             }

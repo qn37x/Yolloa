@@ -15,6 +15,7 @@ enum OrbitoaWidgetAppGroup {
     static let identifier = "group.com.orbitoa.shared"
     static let snapshotKey = "orbitoa.widget.tasks.snapshot"
     static let focusStateKey = "orbitoa.widget.focus.snapshot"
+    static let pendingTaskCompletionsKey = "orbitoa.widget.tasks.pendingCompletions"
 }
 
 /// Self-contained task projection matching `WidgetTaskSnapshot` JSON schema.
@@ -123,6 +124,22 @@ struct OrbitoaWidgetStore: Sendable {
         }
         tasks[index].isCompleted.toggle()
         saveTasks(tasks)
+        recordPendingTaskCompletion(taskID: targetID, isCompleted: tasks[index].isCompleted)
+    }
+
+    private func recordPendingTaskCompletion(taskID: UUID, isCompleted: Bool) {
+        let defaults = resolveDefaults()
+        var pending: [String: Bool]
+        if let data = defaults.data(forKey: OrbitoaWidgetAppGroup.pendingTaskCompletionsKey),
+           let decoded = try? JSONDecoder().decode([String: Bool].self, from: data) {
+            pending = decoded
+        } else {
+            pending = [:]
+        }
+        pending[taskID.uuidString] = isCompleted
+        if let encoded = try? JSONEncoder().encode(pending) {
+            defaults.set(encoded, forKey: OrbitoaWidgetAppGroup.pendingTaskCompletionsKey)
+        }
     }
 
     static var sampleTasks: [OrbitoaWidgetTaskItem] {

@@ -31,7 +31,7 @@ public enum OrbitoaWidgetIntentEngine: Sendable {
     public static let minFocusMinutes = 1
     public static let maxFocusMinutes = 180
 
-    /// Marks the first incomplete task snapshot as completed and persists the updated list.
+    /// Marks the first incomplete task snapshot as completed, queues SwiftData reconciliation, and persists.
     @discardableResult
     public static func completeNextTask(
         in defaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults()
@@ -62,6 +62,7 @@ public enum OrbitoaWidgetIntentEngine: Sendable {
         )
         tasks[index] = updated
         defaults.saveWidgetTasks(tasks)
+        defaults.recordPendingTaskCompletion(taskID: updated.id, isCompleted: true)
 
         let remaining = tasks.filter { !$0.isCompleted }.count
         let summary = remaining == 0
@@ -75,7 +76,7 @@ public enum OrbitoaWidgetIntentEngine: Sendable {
         )
     }
 
-    /// Toggles the completion flag for a specific task identifier in App Group defaults.
+    /// Toggles the completion flag for a specific task identifier and queues SwiftData reconciliation.
     @discardableResult
     public static func toggleTask(
         id: UUID,
@@ -98,6 +99,7 @@ public enum OrbitoaWidgetIntentEngine: Sendable {
         )
         tasks[index] = updated
         defaults.saveWidgetTasks(tasks)
+        defaults.recordPendingTaskCompletion(taskID: updated.id, isCompleted: updated.isCompleted)
         return updated
     }
 
@@ -127,6 +129,13 @@ public enum OrbitoaWidgetIntentEngine: Sendable {
         )
         defaults.saveFocusSnapshot(snapshot)
         return snapshot
+    }
+
+    /// Enqueues a pending `orbitoa://today` route so the app navigates directly to Today on launch/activation.
+    public static func enqueueOpenTodayDeepLink(
+        in defaults: OrbitoaSharedDefaults = OrbitoaSharedDefaults()
+    ) {
+        defaults.setPendingDeepLink("orbitoa://today")
     }
 }
 
@@ -199,7 +208,8 @@ public struct OrbitoaOpenTodayIntent: AppIntent {
 
     @MainActor
     public func perform() async throws -> some IntentResult {
-        .result()
+        OrbitoaWidgetIntentEngine.enqueueOpenTodayDeepLink()
+        return .result()
     }
 }
 

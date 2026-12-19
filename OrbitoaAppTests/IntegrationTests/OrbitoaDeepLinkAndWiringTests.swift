@@ -128,7 +128,7 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
-        coordinator.bootstrapIfNeeded(in: container.mainContext)
+        coordinator.bootstrapIfNeeded(in: container.mainContext, seedDemoData: true)
 
         #if canImport(UIKit)
         hostAndLayout(OrbitoaRootContainerView().modelContainer(container))
@@ -154,7 +154,7 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
-        coordinator.bootstrapIfNeeded(in: container.mainContext)
+        coordinator.bootstrapIfNeeded(in: container.mainContext, seedDemoData: true)
 
         let task = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>()).first
@@ -200,7 +200,7 @@ final class OrbitoaDeepLinkAndWiringTests: XCTestCase {
         let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
         let defaults = OrbitoaSharedDefaults(suiteName: suiteName)
         let coordinator = OrbitoaRootCoordinator(sharedDefaults: defaults)
-        coordinator.bootstrapIfNeeded(in: container.mainContext)
+        coordinator.bootstrapIfNeeded(in: container.mainContext, seedDemoData: true)
 
         let task = try XCTUnwrap(
             try container.mainContext.fetch(FetchDescriptor<OrbitoaTask>()).first

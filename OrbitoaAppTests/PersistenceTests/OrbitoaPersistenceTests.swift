@@ -306,4 +306,28 @@ final class OrbitoaPersistenceTests: XCTestCase {
         XCTAssertTrue(store.loadWidgetTasks().isEmpty)
         XCTAssertNil(store.loadFocusSnapshot())
     }
+
+    @MainActor
+    func testSeedStoreHandlesDuplicateTaskListNamesAndPendingMutationQueue() throws {
+        let container = try OrbitoaModelContainerFactory.makeContainer(inMemory: true)
+        let context = container.mainContext
+        context.insert(TaskList(name: "Personal", emoji: "🏡", badgeColor: .lavender))
+        context.insert(TaskList(name: "Personal", emoji: "✨", badgeColor: .mint))
+        try context.save()
+
+        try OrbitoaSeedStore.seedIfNeeded(in: context)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<OrbitoaTask>()), 6)
+
+        let store = OrbitoaSharedDefaults(suiteName: suiteName)
+        let taskID = UUID()
+        store.recordPendingTaskCompletion(taskID: taskID, isCompleted: true)
+        XCTAssertEqual(store.loadPendingTaskCompletions(), [taskID: true])
+
+        store.setPendingDeepLink("orbitoa://today")
+        XCTAssertEqual(store.consumePendingDeepLink(), "orbitoa://today")
+        XCTAssertNil(store.consumePendingDeepLink())
+
+        store.clearPendingTaskCompletions()
+        XCTAssertTrue(store.loadPendingTaskCompletions().isEmpty)
+    }
 }
